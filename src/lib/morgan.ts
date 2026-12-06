@@ -109,6 +109,8 @@ export type Work = {
   alt: string;
   src: string;
   video?: string;
+  span?: "wide";
+  fit?: "contain";
 };
 
 export const works: readonly Work[] = [
@@ -120,6 +122,7 @@ export const works: readonly Work[] = [
     line: "All powers are written. None are forgotten. The book, chained, under an eclipse.",
     alt: "A chained black book titled Heavenly Codex under a solar eclipse, with a raven above it",
     src: "/media/work/codex.jpg",
+    span: "wide",
   },
   {
     id: "origin",
@@ -202,6 +205,7 @@ export const works: readonly Work[] = [
     line: "Studio light. One jacket. The portrait the rest of the site is built on.",
     alt: "Studio portrait of Morgan in a black leather jacket and a cross earring",
     src: "/media/portrait.jpg",
+    fit: "contain",
   },
   {
     id: "halo",

@@ -7,14 +7,21 @@ function useReveal<T extends HTMLElement>() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const show = () => el.classList.add("in");
+    if (!("IntersectionObserver" in window)) {
+      show();
+      return;
+    }
+    // Any visible pixel is enough. A 0.16 ratio never fires on a section
+    // taller than the screen, which left the archive invisible on phones.
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          el.classList.add("in");
+          show();
           io.disconnect();
         }
       },
-      { threshold: 0.16 },
+      { threshold: 0, rootMargin: "0px 0px 12% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -49,14 +56,12 @@ function WorkArchive() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<WorkKind>("All");
   const [id, setId] = useState(works[0].id);
+  const [viewer, setViewer] = useState(false);
   const filtered = useMemo(
     () => works.filter((item) => kind === "All" || item.kind === kind),
     [kind],
   );
   const current = filtered.find((item) => item.id === id) ?? filtered[0];
-
-  const stageVideo = useRef<HTMLVideoElement>(null);
-  const [viewer, setViewer] = useState(false);
 
   const step = (dir: number) => {
     const index = filtered.findIndex((item) => item.id === current.id);
@@ -64,14 +69,17 @@ function WorkArchive() {
     if (next) setId(next.id);
   };
 
-  const open = () => {
-    const dialog = dialogRef.current;
-    if (!dialog || dialog.open) return;
-    stageVideo.current?.pause();
+  const openPiece = (pieceId: string) => {
+    setId(pieceId);
     setViewer(true);
     document.documentElement.style.overflow = "hidden";
-    dialog.showModal();
   };
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (viewer && !dialog.open) dialog.showModal();
+  }, [viewer]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -90,11 +98,11 @@ function WorkArchive() {
   return (
     <section id="work" className="section reveal" ref={ref}>
       <div className="section-head">
-        <p className="section-index">03 — Past work</p>
-        <h2>Pictures the prompts already made.</h2>
+        <p className="section-index">03 — Prompt archive</p>
+        <h2>Past work. It started as a prompt.</h2>
         <p className="deck">
-          Codex cards, campaign stills, figures, and one short film. Each one started as a prompt
-          and was pushed until it held.
+          Fourteen AI prompts, kept as pictures. Codex cards, campaign stills, figures, and one
+          short film — each pushed until it held.
         </p>
       </div>
       <div className="pills archive-filters" role="group" aria-label="Filter past work">
@@ -111,57 +119,32 @@ function WorkArchive() {
           </button>
         ))}
       </div>
-      <div className="archive-layout">
-        <div className="sheet" role="listbox" aria-label="Past prompts">
-          {filtered.map((item) => (
-            <button
-              key={item.id}
-              className="sheet-item"
-              type="button"
-              role="option"
-              data-film={item.video ? "true" : "false"}
-              aria-selected={item.id === current.id}
-              onClick={() => setId(item.id)}
-            >
-              <img src={item.src} alt="" width={160} height={200} />
-              <span className="sheet-copy">
-                <span className="sheet-kind">
-                  {item.index}
-                  {item.video ? " · Film" : ""}
-                </span>
-                <strong>{item.title}</strong>
+      <div className="wall">
+        {filtered.map((item, index) => (
+          <button
+            key={item.id}
+            className="wall-card"
+            type="button"
+            data-span={item.span ?? "tile"}
+            data-fit={item.fit ?? "cover"}
+            onClick={() => openPiece(item.id)}
+          >
+            <img
+              src={item.src}
+              alt={item.alt}
+              width={900}
+              height={1200}
+              loading={index < 2 ? "eager" : "lazy"}
+            />
+            <span className="wall-cap">
+              <span>
+                {item.kind} · {item.index}
+                {item.video ? " · Play" : ""}
               </span>
-            </button>
-          ))}
-        </div>
-        <div className="stage" key={current.id}>
-          <div className="stage-well">
-            {current.video ? (
-              <video
-                ref={stageVideo}
-                className="stage-video"
-                controls
-                playsInline
-                preload="metadata"
-                poster={current.src}
-              >
-                <source src={current.video} type="video/mp4" />
-              </video>
-            ) : (
-              <img className="stage-still" src={current.src} alt={current.alt} />
-            )}
-            <button className="open-tag" type="button" onClick={open}>
-              Open
-            </button>
-          </div>
-          <div className="stage-meta">
-            <p className="role-tag">
-              {current.kind} · {current.index}
-            </p>
-            <h3>{current.title}</h3>
-            <p>{current.line}</p>
-          </div>
-        </div>
+              <strong>{item.title}</strong>
+            </span>
+          </button>
+        ))}
       </div>
       <dialog
         ref={dialogRef}
